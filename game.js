@@ -47,6 +47,7 @@ const player = {
     color: 'purple',
 };
 
+
 // Bullet class
 class Bullet {
     constructor(x, y) {
@@ -70,8 +71,87 @@ class Bullet {
     }
 }
 
+// Enemy class
+class Enemy {
+    constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        this.width = 40;
+        this.height = 24;
+        this.color = '#f00';
+    }
+    draw(ctx) {
+        ctx.save();
+        ctx.shadowColor = '#fff';
+        ctx.shadowBlur = 8;
+        ctx.fillStyle = this.color;
+        ctx.fillRect(this.x, this.y, this.width, this.height);
+        ctx.restore();
+    }
+}
+
+
+
+// Enemy grid settings
+const ENEMY_ROWS = 4;
+const ENEMY_COLS = 10;
+const ENEMY_SPACING_X = 16;
+const ENEMY_SPACING_Y = 18;
+
 // Array to store bullets
 const bullets = [];
+
+// Array to store enemies
+const enemies = [];
+
+
+// Enemy movement variables
+let enemyDirection = 1; // 1 = right, -1 = left
+let enemySpeed = 2;
+
+function initEnemies() {
+    enemies.length = 0;
+    for (let row = 0; row < ENEMY_ROWS; row++) {
+        for (let col = 0; col < ENEMY_COLS; col++) {
+            const x = 60 + col * (40 + ENEMY_SPACING_X);
+            const y = 40 + row * (24 + ENEMY_SPACING_Y);
+            enemies.push(new Enemy(x, y));
+        }
+    }
+}
+
+initEnemies();
+
+
+function updateEnemies() {
+    // Find leftmost and rightmost enemy
+    let leftmost = Infinity;
+    let rightmost = -Infinity;
+    for (const enemy of enemies) {
+        if (enemy.x < leftmost) leftmost = enemy.x;
+        if (enemy.x + enemy.width > rightmost) rightmost = enemy.x + enemy.width;
+    }
+    let edgeHit = false;
+    // Check for edge collision
+    if (rightmost + enemySpeed * enemyDirection > canvas.width - 20) {
+        enemyDirection = -1;
+        edgeHit = true;
+    }
+    if (leftmost + enemySpeed * enemyDirection < 20) {
+        enemyDirection = 1;
+        edgeHit = true;
+    }
+    // Move all enemies
+    for (const enemy of enemies) {
+        enemy.x += enemySpeed * enemyDirection;
+    }
+    // If edge was hit, move all enemies down
+    if (edgeHit) {
+        for (const enemy of enemies) {
+            enemy.y += 24;
+        }
+    }
+}
 
 // Fire rate control
 let lastFireTime = 0;
@@ -138,11 +218,20 @@ function updateBullets() {
     }
 }
 
+
 function drawBullets() {
     for (const bullet of bullets) {
         bullet.draw(ctx);
     }
 }
+
+function drawEnemies() {
+    for (const enemy of enemies) {
+        enemy.draw(ctx);
+    }
+}
+
+
 
 function gameLoop() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -153,8 +242,10 @@ function gameLoop() {
 
     updatePlayer();
     updateBullets();
+    updateEnemies();
     drawPlayer();
     drawBullets();
+    drawEnemies();
 
     // ...future game logic...
     requestAnimationFrame(gameLoop);
