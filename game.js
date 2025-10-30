@@ -123,6 +123,9 @@ function initEnemies() {
 initEnemies();
 
 
+
+let gameOver = false;
+
 function updateEnemies() {
     // Find leftmost and rightmost enemy
     let leftmost = Infinity;
@@ -144,6 +147,15 @@ function updateEnemies() {
     // Move all enemies
     for (const enemy of enemies) {
         enemy.x += enemySpeed * enemyDirection;
+        // Check collision with player
+        if (
+            enemy.x < player.x + player.width &&
+            enemy.x + enemy.width > player.x &&
+            enemy.y < player.y + player.height &&
+            enemy.y + enemy.height > player.y
+        ) {
+            gameOver = true;
+        }
     }
     // If edge was hit, move all enemies down
     if (edgeHit) {
@@ -208,12 +220,30 @@ function updatePlayer() {
 
 
 
+
 function updateBullets() {
     // Update and remove off-screen bullets
     for (let i = bullets.length - 1; i >= 0; i--) {
         bullets[i].update();
         if (bullets[i].y + bullets[i].height < 0) {
             bullets.splice(i, 1);
+            continue;
+        }
+        // Check collision with enemies
+        for (let j = enemies.length - 1; j >= 0; j--) {
+            const b = bullets[i];
+            const e = enemies[j];
+            if (
+                b.x < e.x + e.width &&
+                b.x + b.width > e.x &&
+                b.y < e.y + e.height &&
+                b.y + b.height > e.y
+            ) {
+                // Remove enemy and bullet
+                enemies.splice(j, 1);
+                bullets.splice(i, 1);
+                break;
+            }
         }
     }
 }
@@ -233,6 +263,7 @@ function drawEnemies() {
 
 
 
+
 function gameLoop() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     // Draw border for visual confirmation
@@ -240,15 +271,25 @@ function gameLoop() {
     ctx.lineWidth = 4;
     ctx.strokeRect(0, 0, canvas.width, canvas.height);
 
-    updatePlayer();
-    updateBullets();
-    updateEnemies();
+    if (!gameOver) {
+        updatePlayer();
+        updateBullets();
+        updateEnemies();
+    }
     drawPlayer();
     drawBullets();
     drawEnemies();
 
-    // ...future game logic...
-    requestAnimationFrame(gameLoop);
+    if (gameOver) {
+        ctx.save();
+        ctx.font = '48px Arial';
+        ctx.fillStyle = 'white';
+        ctx.textAlign = 'center';
+        ctx.fillText('Game Over', canvas.width / 2, canvas.height / 2);
+        ctx.restore();
+    } else {
+        requestAnimationFrame(gameLoop);
+    }
 }
 
 gameLoop();
