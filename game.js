@@ -1,52 +1,17 @@
-// Keyboard controls
-const keys = {
-    left: false,
-    right: false
-};
-
-
-document.addEventListener('keydown', (e) => {
-    if (e.code === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
-        keys.left = true;
-    }
-    if (e.code === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
-        keys.right = true;
-    }
-    // Spacebar fires bullet (with cooldown)
-    if (e.code === 'Space') {
-        const now = Date.now();
-        if (now - lastFireTime > fireCooldown) {
-            lastFireTime = now;
-            // Center bullet on player
-            const bulletX = player.x + player.width / 2 - 3;
-            const bulletY = player.y - 16;
-            bullets.push(new Bullet(bulletX, bulletY));
-        }
-    }
-});
-
-document.addEventListener('keyup', (e) => {
-    if (e.code === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
-        keys.left = false;
-    }
-    if (e.code === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
-        keys.right = false;
-    }
-});
-
+// Get canvas and context
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
-
-// Player ship properties
-const player = {
-    width: 60,
-    height: 20,
-    x: canvas.width / 2 - 30,
-    y: canvas.height - 40,
-    color: 'purple',
-};
-
+// Player class
+class Player {
+    constructor() {
+        this.width = 48;
+        this.height = 32;
+        this.x = canvas.width / 2 - this.width / 2;
+        this.y = canvas.height - 40;
+        this.color = '#0f0';
+    }
+}
 
 // Bullet class
 class Bullet {
@@ -55,21 +20,141 @@ class Bullet {
         this.y = y;
         this.width = 6;
         this.height = 16;
-        this.color = '#fff';
-        this.speed = 10;
-    }
-    draw(ctx) {
-        ctx.save();
-        ctx.shadowColor = '#fff';
-        ctx.shadowBlur = 8;
-        ctx.fillStyle = this.color;
-        ctx.fillRect(this.x, this.y, this.width, this.height);
-        ctx.restore();
+        this.speed = 8;
+        this.color = '#ff0';
     }
     update() {
         this.y -= this.speed;
     }
+    draw(ctx) {
+        ctx.save();
+        ctx.shadowColor = this.color;
+        ctx.shadowBlur = 12;
+        ctx.fillStyle = this.color;
+        ctx.fillRect(this.x, this.y, this.width, this.height);
+        ctx.restore();
+    }
 }
+
+// Create player instance
+const player = new Player();
+
+// Game state for start screen and pause
+let gameStarted = false;
+let paused = false;
+
+const keys = {
+    left: false,
+    right: false
+};
+
+const startScreen = document.getElementById('startScreen');
+const pauseScreen = document.getElementById('pauseScreen');
+const startBtn = document.getElementById('startBtn');
+
+function abortGame() {
+    // Reset game state
+    gameStarted = false;
+    paused = false;
+    gameOver = false;
+    win = false;
+    score = 0;
+    bullets.length = 0;
+    enemies.length = 0;
+    // Reset player position
+    player.x = canvas.width / 2 - player.width / 2;
+    player.y = canvas.height - 40;
+    // Hide pause screen and show start screen
+    pauseScreen.style.display = 'none';
+    startScreen.style.display = 'flex';
+}
+
+function startGame() {
+    // Reset game state and entities
+    startScreen.style.display = 'none';
+    gameStarted = true;
+    paused = false;
+    score = 0;
+    gameOver = false;
+    win = false;
+    bullets.length = 0;
+    enemies.length = 0;
+    // Reset player position
+    player.x = canvas.width / 2 - player.width / 2;
+    player.y = canvas.height - 40;
+    // Create enemy grid
+    for (let row = 0; row < ENEMY_ROWS; row++) {
+        for (let col = 0; col < ENEMY_COLS; col++) {
+            const x = 64 + col * (40 + ENEMY_SPACING_X);
+            const y = 64 + row * (24 + ENEMY_SPACING_Y);
+            enemies.push(new Enemy(x, y));
+        }
+    }
+    requestAnimationFrame(gameLoop);
+}
+
+startBtn.addEventListener('click', startGame);
+
+document.addEventListener('keydown', (e) => {
+    // Allow Enter key to start game from menu
+    if (!gameStarted && e.key === 'Enter') {
+        startGame();
+        return;
+    }
+    if (!gameStarted) return;
+    if (paused && e.key.toLowerCase() !== 'p' && e.key.toLowerCase() !== 'q') return;
+    if (e.code === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+        keys.left = true;
+    }
+    if (e.code === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+        keys.right = true;
+    }
+    // Spacebar fires bullet (with cooldown)
+    if (e.code === 'Space') {
+        if (!gameOver && !win) {
+            const now = Date.now();
+            if (now - lastFireTime > fireCooldown) {
+                lastFireTime = now;
+                // Center bullet on player
+                const bulletX = player.x + player.width / 2 - 3;
+                const bulletY = player.y - 16;
+                bullets.push(new Bullet(bulletX, bulletY));
+            }
+        }
+    }
+    // R to restart after game over or win
+    if (e.key === 'r' || e.key === 'R') {
+        if (gameOver || win) {
+            restartGame();
+        }
+    }
+    // P to pause/resume
+    if (e.key === 'p' || e.key === 'P') {
+        paused = !paused;
+        if (paused) {
+            pauseScreen.style.display = 'flex';
+        } else {
+            pauseScreen.style.display = 'none';
+            requestAnimationFrame(gameLoop);
+        }
+    }
+    // Q to abort game (only when paused)
+    if (e.key === 'q' || e.key === 'Q') {
+        if (paused) {
+            abortGame();
+        }
+    }
+});
+
+document.addEventListener('keyup', (e) => {
+    if (!gameStarted || paused) return;
+    if (e.code === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+        keys.left = false;
+    }
+    if (e.code === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+        keys.right = false;
+    }
+});
 
 // Enemy class
 class Enemy {
@@ -120,11 +205,16 @@ function initEnemies() {
     }
 }
 
-initEnemies();
+// Fire rate control
+let lastFireTime = 0;
+const fireCooldown = 250; // ms
 
+// Score tracking
+let score = 0;
 
-
+// Game state
 let gameOver = false;
+let win = false;
 
 function updateEnemies() {
     // Find leftmost and rightmost enemy
@@ -147,13 +237,24 @@ function updateEnemies() {
     // Move all enemies
     for (const enemy of enemies) {
         enemy.x += enemySpeed * enemyDirection;
-        // Check collision with player
-        if (
+        // Check collision with player (including triangle tip)
+        // First check collision with rectangle base
+        const rectCollision = 
             enemy.x < player.x + player.width &&
             enemy.x + enemy.width > player.x &&
             enemy.y < player.y + player.height &&
-            enemy.y + enemy.height > player.y
-        ) {
+            enemy.y + enemy.height > player.y;
+        
+        // Check collision with triangle tip (simplified triangle check)
+        // Triangle spans from (player.x, player.y) to (player.x + player.width, player.y) 
+        // with apex at (player.x + player.width/2, player.y - 20)
+        const triangleCollision = 
+            enemy.x < player.x + player.width &&
+            enemy.x + enemy.width > player.x &&
+            enemy.y < player.y &&
+            enemy.y + enemy.height > player.y - 20;
+        
+        if (rectCollision || triangleCollision) {
             gameOver = true;
         }
     }
@@ -164,10 +265,6 @@ function updateEnemies() {
         }
     }
 }
-
-// Fire rate control
-let lastFireTime = 0;
-const fireCooldown = 250; // ms
 
 function drawPlayer() {
     // Glowing white border around the full ship shape
@@ -221,6 +318,7 @@ function updatePlayer() {
 
 
 
+
 function updateBullets() {
     // Update and remove off-screen bullets
     for (let i = bullets.length - 1; i >= 0; i--) {
@@ -242,6 +340,7 @@ function updateBullets() {
                 // Remove enemy and bullet
                 enemies.splice(j, 1);
                 bullets.splice(i, 1);
+                score += 100;
                 break;
             }
         }
@@ -264,17 +363,37 @@ function drawEnemies() {
 
 
 
+
+
+
+
 function gameLoop() {
+    // Don't update if paused
+    if (paused) {
+        return;
+    }
+    
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     // Draw border for visual confirmation
     ctx.strokeStyle = '#0ff';
     ctx.lineWidth = 4;
     ctx.strokeRect(0, 0, canvas.width, canvas.height);
 
-    if (!gameOver) {
+    // Draw score
+    ctx.save();
+    ctx.font = '28px Orbitron, Arial';
+    ctx.fillStyle = 'white';
+    ctx.textAlign = 'left';
+    ctx.fillText('Score: ' + score, 32, 40);
+    ctx.restore();
+
+    if (!gameOver && !win) {
         updatePlayer();
         updateBullets();
         updateEnemies();
+        if (enemies.length === 0) {
+            win = true;
+        }
     }
     drawPlayer();
     drawBullets();
@@ -282,14 +401,35 @@ function gameLoop() {
 
     if (gameOver) {
         ctx.save();
-        ctx.font = '48px Arial';
+        ctx.font = '48px Orbitron, Arial';
         ctx.fillStyle = 'white';
         ctx.textAlign = 'center';
         ctx.fillText('Game Over', canvas.width / 2, canvas.height / 2);
+        ctx.font = '28px Orbitron, Arial';
+        ctx.fillText('Press R to Restart', canvas.width / 2, canvas.height / 2 + 48);
         ctx.restore();
-    } else {
-        requestAnimationFrame(gameLoop);
+    } else if (win) {
+        ctx.save();
+        ctx.font = '48px Orbitron, Arial';
+        ctx.fillStyle = '#0f0';
+        ctx.textAlign = 'center';
+        ctx.fillText('You Win!', canvas.width / 2, canvas.height / 2);
+        ctx.font = '28px Orbitron, Arial';
+        ctx.fillStyle = 'white';
+        ctx.fillText('Press R to Restart', canvas.width / 2, canvas.height / 2 + 48);
+        ctx.restore();
     }
+    requestAnimationFrame(gameLoop);
 }
 
-gameLoop();
+function restartGame() {
+    // Reset game state
+    player.x = canvas.width / 2 - player.width / 2;
+    player.y = canvas.height - 40;
+    bullets.length = 0;
+    score = 0;
+    gameOver = false;
+    win = false;
+    enemyDirection = 1;
+    initEnemies();
+}

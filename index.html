@@ -5,9 +5,28 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Space Invaders Demo</title>
     <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css?family=Orbitron:700&display=swap" rel="stylesheet">
 </head>
 <body>
+    <div id="startScreen" class="overlay">
+        <h1>Space Invaders</h1>
+        <button id="startBtn">Start Game</button>
+        <div class="instructions">
+            <h2>Instructions</h2>
+            <ul>
+                <li>⬅️➡️ Move: arrow keys or A/D</li>
+                <li>🔫 Shoot: Spacebar</li>
+                <li>⏸️ Pause: P</li>
+                <li>🔄 Restart: R (after game over/win)</li>
+            </ul>
+        </div>
+    </div>
     <canvas id="gameCanvas" width="800" height="600"></canvas>
+    <div id="pauseScreen" class="overlay" style="display:none;">
+        <h1>Paused</h1>
+        <p style="font-size:1.2em;">⏸️ Press P to resume</p>
+        <p style="font-size:1.2em;">↩️ Press Q to abort game</p>
+    </div>
     <script src="game.js"></script>
 </body>
 </html>

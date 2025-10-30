@@ -38,8 +38,19 @@ Here's a structured approach to build your Space Invaders game, starting simple 
 2. Implement game over state
 3. Add restart functionality
 4. Win condition (all enemies destroyed)
-5. Sound effects (optional)
-6. Lives system (optional)
+
+## Phase 7: Start screen
+1. Create a start menu
+2. Add start game button
+3. Implement game start logic
+4. Show instructions
+5. Pause functionality
+
+## Phase 8: Sound effects
+1. Shooting sound effects
+2. Explosion sound effects
+3. Background music loop
+4. Game over sound
 
 ## Recommended Tech Stack
 - **HTML5 Canvas** for rendering

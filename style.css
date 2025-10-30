@@ -7,8 +7,66 @@ body {
     margin: 0;
 }
 
+
 canvas {
     background: #222;
     border: 2px solid #fff;
     box-shadow: 0 0 20px #0ff;
+    z-index: 1;
+}
+
+
+.overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0,0,32,0.92);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 2;
+    font-family: 'Orbitron', Arial, sans-serif;
+    letter-spacing: 2px;
+}
+
+
+#startScreen h1 {
+    font-size: 3em;
+    margin-bottom: 1em;
+    font-family: 'Orbitron', Arial, sans-serif;
+    text-shadow: 0 0 20px #8e2fff, 0 0 40px #fff2;
+}
+
+
+#startBtn {
+    font-size: 1.5em;
+    padding: 0.5em 2em;
+    margin-bottom: 2em;
+    background: #8e2fff;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: 0 0 20px #8e2fff, 0 0 10px #fff2;
+    font-family: 'Orbitron', Arial, sans-serif;
+    transition: background 0.2s;
+}
+#startBtn:hover {
+    background: #a96bff;
+}
+
+.instructions {
+    background: rgba(34,34,34,0.8);
+    padding: 1em 2em;
+    border-radius: 8px;
+    box-shadow: 0 0 10px #fff2;
+}
+
+#pauseScreen h1 {
+    font-size: 2.5em;
+    margin-bottom: 0.5em;
 }
