@@ -46,7 +46,25 @@ Here's a structured approach to build your Space Invaders game, starting simple 
 4. Show instructions
 5. Pause functionality
 
-## Phase 8: Sound effects
+## Phase 8: Ship and bullet styling
+1. Design a custom ship sprite for the player
+2. Design custom enemy sprites
+3. Create a unique bullet design
+4. Implement explosion animations for enemy hits
+
+## Phase 9: Add first 3 levels
+1. Level 1:
+   - Enemy ships have at least 1 ship space around them
+   - There are max 15 enemy ships
+2. Level 2:
+   - Some enemy ships have other ships directly next to them
+   - There are max 25 enemy ships
+   - Enemy ships form a triangle pointing downwards
+3. Level 3:
+    - Enemy ships are in a dense formation
+    - There are max 30 enemy ships
+
+## Phase 9: Sound effects
 1. Shooting sound effects
 2. Explosion sound effects
 3. Background music loop

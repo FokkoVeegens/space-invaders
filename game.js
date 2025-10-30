@@ -28,11 +28,74 @@ class Bullet {
     }
     draw(ctx) {
         ctx.save();
+        
+        // Energy core
+        ctx.fillStyle = '#fff';
         ctx.shadowColor = this.color;
-        ctx.shadowBlur = 12;
-        ctx.fillStyle = this.color;
+        ctx.shadowBlur = 15;
+        ctx.beginPath();
+        ctx.arc(this.x + this.width / 2, this.y + this.height / 2, 3, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Outer glow trail
+        const gradient = ctx.createLinearGradient(this.x, this.y, this.x, this.y + this.height);
+        gradient.addColorStop(0, 'rgba(255, 255, 0, 0.8)');
+        gradient.addColorStop(0.5, 'rgba(255, 255, 0, 0.5)');
+        gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');
+        ctx.fillStyle = gradient;
         ctx.fillRect(this.x, this.y, this.width, this.height);
+        
+        // Plasma edges
+        ctx.strokeStyle = '#0ff';
+        ctx.lineWidth = 1;
+        ctx.shadowBlur = 8;
+        ctx.shadowColor = '#0ff';
+        ctx.beginPath();
+        ctx.moveTo(this.x + this.width / 2, this.y);
+        ctx.lineTo(this.x, this.y + 6);
+        ctx.lineTo(this.x, this.y + this.height - 4);
+        ctx.lineTo(this.x + this.width / 2, this.y + this.height);
+        ctx.lineTo(this.x + this.width, this.y + this.height - 4);
+        ctx.lineTo(this.x + this.width, this.y + 6);
+        ctx.lineTo(this.x + this.width / 2, this.y);
+        ctx.closePath();
+        ctx.stroke();
+        
         ctx.restore();
+    }
+}
+
+// Particle class for explosion effects
+class Particle {
+    constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        this.vx = (Math.random() - 0.5) * 6;
+        this.vy = (Math.random() - 0.5) * 6;
+        this.life = 1.0;
+        this.decay = Math.random() * 0.02 + 0.015;
+        this.size = Math.random() * 4 + 2;
+        this.color = Math.random() > 0.5 ? '#ff0' : '#f80';
+    }
+    update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.vy += 0.1; // gravity
+        this.life -= this.decay;
+    }
+    draw(ctx) {
+        ctx.save();
+        ctx.globalAlpha = this.life;
+        ctx.fillStyle = this.color;
+        ctx.shadowColor = this.color;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+    isDead() {
+        return this.life <= 0;
     }
 }
 
@@ -61,6 +124,7 @@ function abortGame() {
     score = 0;
     bullets.length = 0;
     enemies.length = 0;
+    particles.length = 0;
     // Reset player position
     player.x = canvas.width / 2 - player.width / 2;
     player.y = canvas.height - 40;
@@ -79,6 +143,7 @@ function startGame() {
     win = false;
     bullets.length = 0;
     enemies.length = 0;
+    particles.length = 0;
     // Reset player position
     player.x = canvas.width / 2 - player.width / 2;
     player.y = canvas.height - 40;
@@ -166,11 +231,70 @@ class Enemy {
         this.color = '#f00';
     }
     draw(ctx) {
+        const centerX = this.x + this.width / 2;
+        const centerY = this.y + this.height / 2;
+        
         ctx.save();
+        
+        // Main body - octagon shape
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        ctx.moveTo(centerX, this.y);
+        ctx.lineTo(this.x + this.width - 8, this.y + 4);
+        ctx.lineTo(this.x + this.width, centerY);
+        ctx.lineTo(this.x + this.width - 8, this.y + this.height - 4);
+        ctx.lineTo(centerX, this.y + this.height);
+        ctx.lineTo(this.x + 8, this.y + this.height - 4);
+        ctx.lineTo(this.x, centerY);
+        ctx.lineTo(this.x + 8, this.y + 4);
+        ctx.closePath();
+        ctx.fill();
+        
+        // Darker inner details
+        ctx.fillStyle = '#a00';
+        ctx.fillRect(this.x + 10, this.y + 8, this.width - 20, this.height - 16);
+        
+        // Eyes/sensors
+        ctx.fillStyle = '#ff0';
+        ctx.shadowColor = '#ff0';
+        ctx.shadowBlur = 6;
+        ctx.beginPath();
+        ctx.arc(this.x + 13, centerY, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(this.x + this.width - 13, centerY, 3, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Antenna/protrusions
+        ctx.strokeStyle = this.color;
+        ctx.lineWidth = 2;
+        ctx.shadowBlur = 0;
+        ctx.beginPath();
+        ctx.moveTo(this.x + 8, this.y + 4);
+        ctx.lineTo(this.x + 4, this.y - 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(this.x + this.width - 8, this.y + 4);
+        ctx.lineTo(this.x + this.width - 4, this.y - 2);
+        ctx.stroke();
+        
+        // Glow effect
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
         ctx.shadowColor = '#fff';
         ctx.shadowBlur = 8;
-        ctx.fillStyle = this.color;
-        ctx.fillRect(this.x, this.y, this.width, this.height);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(centerX, this.y);
+        ctx.lineTo(this.x + this.width - 8, this.y + 4);
+        ctx.lineTo(this.x + this.width, centerY);
+        ctx.lineTo(this.x + this.width - 8, this.y + this.height - 4);
+        ctx.lineTo(centerX, this.y + this.height);
+        ctx.lineTo(this.x + 8, this.y + this.height - 4);
+        ctx.lineTo(this.x, centerY);
+        ctx.lineTo(this.x + 8, this.y + 4);
+        ctx.closePath();
+        ctx.stroke();
+        
         ctx.restore();
     }
 }
@@ -188,6 +312,9 @@ const bullets = [];
 
 // Array to store enemies
 const enemies = [];
+
+// Array to store particles
+const particles = [];
 
 
 // Enemy movement variables
@@ -267,37 +394,80 @@ function updateEnemies() {
 }
 
 function drawPlayer() {
-    // Glowing white border around the full ship shape
+    const centerX = player.x + player.width / 2;
+    const topY = player.y - 20;
+    const bottomY = player.y + player.height;
+    
     ctx.save();
-    ctx.shadowColor = 'white';
-    ctx.shadowBlur = 16;
-    ctx.strokeStyle = 'white';
-    ctx.lineWidth = 4;
+    
+    // Main ship body - sleek triangle cockpit
+    ctx.fillStyle = '#0f0';
     ctx.beginPath();
-    // Rectangle base
-    ctx.moveTo(player.x, player.y);
-    ctx.lineTo(player.x, player.y + player.height);
-    ctx.lineTo(player.x + player.width, player.y + player.height);
-    ctx.lineTo(player.x + player.width, player.y);
-    // Triangle tip
-    ctx.lineTo(player.x + player.width / 2, player.y - 20);
-    ctx.lineTo(player.x, player.y);
+    ctx.moveTo(centerX, topY);
+    ctx.lineTo(player.x + 10, player.y + 10);
+    ctx.lineTo(player.x + player.width - 10, player.y + 10);
+    ctx.closePath();
+    ctx.fill();
+    
+    // Main fuselage
+    ctx.fillStyle = '#0d0';
+    ctx.fillRect(player.x + 12, player.y + 10, player.width - 24, 15);
+    
+    // Wings
+    ctx.fillStyle = '#0f0';
+    ctx.beginPath();
+    ctx.moveTo(player.x, player.y + 18);
+    ctx.lineTo(player.x + 15, player.y + 12);
+    ctx.lineTo(player.x + 15, player.y + 28);
+    ctx.closePath();
+    ctx.fill();
+    
+    ctx.beginPath();
+    ctx.moveTo(player.x + player.width, player.y + 18);
+    ctx.lineTo(player.x + player.width - 15, player.y + 12);
+    ctx.lineTo(player.x + player.width - 15, player.y + 28);
+    ctx.closePath();
+    ctx.fill();
+    
+    // Engine exhausts
+    ctx.fillStyle = '#0a0';
+    ctx.fillRect(player.x + 16, player.y + 25, 6, 7);
+    ctx.fillRect(player.x + player.width - 22, player.y + 25, 6, 7);
+    
+    // Engine glow
+    ctx.fillStyle = '#0ff';
+    ctx.shadowColor = '#0ff';
+    ctx.shadowBlur = 10;
+    ctx.fillRect(player.x + 18, player.y + 29, 2, 3);
+    ctx.fillRect(player.x + player.width - 20, player.y + 29, 2, 3);
+    
+    // Cockpit window
+    ctx.fillStyle = '#0ff';
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.arc(centerX, player.y + 5, 4, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // Outer glow
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+    ctx.shadowColor = 'white';
+    ctx.shadowBlur = 15;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(centerX, topY);
+    ctx.lineTo(player.x + 10, player.y + 10);
+    ctx.lineTo(player.x, player.y + 18);
+    ctx.lineTo(player.x + 15, player.y + 28);
+    ctx.lineTo(player.x + 16, bottomY);
+    ctx.lineTo(player.x + player.width - 16, bottomY);
+    ctx.lineTo(player.x + player.width - 15, player.y + 28);
+    ctx.lineTo(player.x + player.width, player.y + 18);
+    ctx.lineTo(player.x + player.width - 10, player.y + 10);
+    ctx.lineTo(centerX, topY);
     ctx.closePath();
     ctx.stroke();
+    
     ctx.restore();
-
-    // Player body (rectangle)
-    ctx.fillStyle = player.color;
-    ctx.fillRect(player.x, player.y, player.width, player.height);
-
-    // Player body (triangle tip)
-    ctx.beginPath();
-    ctx.moveTo(player.x, player.y);
-    ctx.lineTo(player.x + player.width / 2, player.y - 20);
-    ctx.lineTo(player.x + player.width, player.y);
-    ctx.closePath();
-    ctx.fillStyle = player.color;
-    ctx.fill();
 }
 
 
@@ -337,6 +507,13 @@ function updateBullets() {
                 b.y < e.y + e.height &&
                 b.y + b.height > e.y
             ) {
+                // Create explosion particles
+                const explosionX = e.x + e.width / 2;
+                const explosionY = e.y + e.height / 2;
+                for (let p = 0; p < 15; p++) {
+                    particles.push(new Particle(explosionX, explosionY));
+                }
+                
                 // Remove enemy and bullet
                 enemies.splice(j, 1);
                 bullets.splice(i, 1);
@@ -357,6 +534,21 @@ function drawBullets() {
 function drawEnemies() {
     for (const enemy of enemies) {
         enemy.draw(ctx);
+    }
+}
+
+function updateParticles() {
+    for (let i = particles.length - 1; i >= 0; i--) {
+        particles[i].update();
+        if (particles[i].isDead()) {
+            particles.splice(i, 1);
+        }
+    }
+}
+
+function drawParticles() {
+    for (const particle of particles) {
+        particle.draw(ctx);
     }
 }
 
@@ -391,13 +583,18 @@ function gameLoop() {
         updatePlayer();
         updateBullets();
         updateEnemies();
+        updateParticles();
         if (enemies.length === 0) {
             win = true;
         }
+    } else {
+        // Still update particles even during game over/win
+        updateParticles();
     }
     drawPlayer();
     drawBullets();
     drawEnemies();
+    drawParticles();
 
     if (gameOver) {
         ctx.save();
@@ -427,6 +624,7 @@ function restartGame() {
     player.x = canvas.width / 2 - player.width / 2;
     player.y = canvas.height - 40;
     bullets.length = 0;
+    particles.length = 0;
     score = 0;
     gameOver = false;
     win = false;
