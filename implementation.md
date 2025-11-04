@@ -70,7 +70,7 @@ Here's a structured approach to build your Space Invaders game, starting simple 
 3. Background music loop
 4. Game over sound
 
-## Recommended Tech Stack
+## Tech Stack
 - **HTML5 Canvas** for rendering
 - **Vanilla JavaScript** for game logic
 - **No frameworks** needed initially - keep it simple!

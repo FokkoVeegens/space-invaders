@@ -2,6 +2,198 @@
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
+// Audio context for sound effects
+const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+
+// Sound effects functions
+function playShootSound() {
+    const oscillator = audioContext.createOscillator();
+    const gainNode = audioContext.createGain();
+    
+    oscillator.connect(gainNode);
+    gainNode.connect(audioContext.destination);
+    
+    oscillator.type = 'square';
+    oscillator.frequency.setValueAtTime(400, audioContext.currentTime);
+    oscillator.frequency.exponentialRampToValueAtTime(200, audioContext.currentTime + 0.1);
+    
+    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+    
+    oscillator.start(audioContext.currentTime);
+    oscillator.stop(audioContext.currentTime + 0.1);
+}
+
+function playExplosionSound() {
+    // Create white noise for realistic explosion
+    const bufferSize = audioContext.sampleRate * 0.4;
+    const buffer = audioContext.createBuffer(1, bufferSize, audioContext.sampleRate);
+    const data = buffer.getChannelData(0);
+    
+    // Fill with white noise
+    for (let i = 0; i < bufferSize; i++) {
+        data[i] = Math.random() * 2 - 1;
+    }
+    
+    const noise = audioContext.createBufferSource();
+    noise.buffer = buffer;
+    
+    const filter = audioContext.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(1000, audioContext.currentTime);
+    filter.frequency.exponentialRampToValueAtTime(100, audioContext.currentTime + 0.3);
+    filter.Q.setValueAtTime(1, audioContext.currentTime);
+    
+    const gainNode = audioContext.createGain();
+    
+    noise.connect(filter);
+    filter.connect(gainNode);
+    gainNode.connect(audioContext.destination);
+    
+    // Sharp attack, quick decay like a real explosion
+    gainNode.gain.setValueAtTime(0, audioContext.currentTime);
+    gainNode.gain.linearRampToValueAtTime(0.6, audioContext.currentTime + 0.01);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.35);
+    
+    noise.start(audioContext.currentTime);
+    noise.stop(audioContext.currentTime + 0.4);
+}
+
+function playGameOverSound() {
+    const oscillator = audioContext.createOscillator();
+    const gainNode = audioContext.createGain();
+    
+    oscillator.connect(gainNode);
+    gainNode.connect(audioContext.destination);
+    
+    oscillator.type = 'sine';
+    oscillator.frequency.setValueAtTime(440, audioContext.currentTime);
+    oscillator.frequency.exponentialRampToValueAtTime(110, audioContext.currentTime + 0.6);
+    
+    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.6);
+    
+    oscillator.start(audioContext.currentTime);
+    oscillator.stop(audioContext.currentTime + 0.6);
+}
+
+function playLevelCompleteSound() {
+    // Happy victory jingle in C major
+    const victoryNotes = [
+        { freq: 523, duration: 0.15 },  // C
+        { freq: 659, duration: 0.15 },  // E
+        { freq: 784, duration: 0.15 },  // G
+        { freq: 1047, duration: 0.4 }   // C (high, longer)
+    ];
+    
+    let startTime = audioContext.currentTime;
+    
+    victoryNotes.forEach((note, index) => {
+        const oscillator = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+        
+        oscillator.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+        
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(note.freq, startTime);
+        
+        gainNode.gain.setValueAtTime(0, startTime);
+        gainNode.gain.linearRampToValueAtTime(0.3, startTime + 0.01);
+        gainNode.gain.setValueAtTime(0.3, startTime + note.duration - 0.05);
+        gainNode.gain.linearRampToValueAtTime(0, startTime + note.duration);
+        
+        oscillator.start(startTime);
+        oscillator.stop(startTime + note.duration);
+        
+        startTime += note.duration;
+    });
+}
+
+// Background music control
+let backgroundMusicOscillator = null;
+let backgroundMusicGain = null;
+let backgroundMusicInterval = null;
+let currentNote = 0;
+// Dark, menacing melody in G minor - inspired by dramatic sci-fi themes
+const musicNotes = [
+    { freq: 196, duration: 500 },  // G
+    { freq: 196, duration: 500 },  // G
+    { freq: 196, duration: 500 },  // G
+    { freq: 156, duration: 350 },  // Eb
+    { freq: 233, duration: 150 },  // Bb
+    { freq: 196, duration: 500 },  // G
+    { freq: 156, duration: 350 },  // Eb
+    { freq: 233, duration: 150 },  // Bb
+    { freq: 196, duration: 1000 }, // G (long)
+    { freq: 294, duration: 500 },  // D
+    { freq: 294, duration: 500 },  // D
+    { freq: 294, duration: 500 },  // D
+    { freq: 311, duration: 350 },  // Eb
+    { freq: 233, duration: 150 },  // Bb
+    { freq: 185, duration: 500 },  // F#
+    { freq: 156, duration: 350 },  // Eb
+    { freq: 233, duration: 150 },  // Bb
+    { freq: 196, duration: 1000 }  // G (long)
+];
+
+function startBackgroundMusic() {
+    if (backgroundMusicOscillator) {
+        stopBackgroundMusic();
+    }
+    
+    backgroundMusicGain = audioContext.createGain();
+    backgroundMusicGain.connect(audioContext.destination);
+    backgroundMusicGain.gain.setValueAtTime(0.08, audioContext.currentTime);
+    
+    function playNextNote() {
+        if (paused || gameOver || win || levelComplete) {
+            return;
+        }
+        
+        const note = musicNotes[currentNote];
+        const oscillator = audioContext.createOscillator();
+        const noteGain = audioContext.createGain();
+        
+        oscillator.connect(noteGain);
+        noteGain.connect(backgroundMusicGain);
+        
+        // Use triangle wave for a darker, more dramatic sound
+        oscillator.type = 'triangle';
+        oscillator.frequency.setValueAtTime(note.freq, audioContext.currentTime);
+        
+        // Smooth envelope for dramatic effect
+        const now = audioContext.currentTime;
+        const noteDuration = note.duration / 1000;
+        noteGain.gain.setValueAtTime(0, now);
+        noteGain.gain.linearRampToValueAtTime(1, now + 0.05);
+        noteGain.gain.setValueAtTime(1, now + noteDuration - 0.1);
+        noteGain.gain.linearRampToValueAtTime(0, now + noteDuration);
+        
+        oscillator.start(now);
+        oscillator.stop(now + noteDuration);
+        
+        currentNote = (currentNote + 1) % musicNotes.length;
+        
+        backgroundMusicInterval = setTimeout(playNextNote, note.duration);
+    }
+    
+    playNextNote();
+}
+
+function stopBackgroundMusic() {
+    if (backgroundMusicInterval) {
+        clearTimeout(backgroundMusicInterval);
+        backgroundMusicInterval = null;
+    }
+    if (backgroundMusicGain) {
+        backgroundMusicGain.gain.setValueAtTime(0, audioContext.currentTime);
+        backgroundMusicGain = null;
+    }
+    backgroundMusicOscillator = null;
+    currentNote = 0;
+}
+
 // Player class
 class Player {
     constructor() {
@@ -130,6 +322,8 @@ function abortGame() {
     // Reset player position
     player.x = canvas.width / 2 - player.width / 2;
     player.y = canvas.height - 40;
+    // Stop background music
+    stopBackgroundMusic();
     // Hide pause screen and show start screen
     pauseScreen.style.display = 'none';
     startScreen.style.display = 'flex';
@@ -154,6 +348,8 @@ function startGame() {
     player.y = canvas.height - 40;
     // Create enemies based on level
     initEnemies();
+    // Start background music
+    startBackgroundMusic();
     requestAnimationFrame(gameLoop);
 }
 
@@ -187,6 +383,8 @@ document.addEventListener('keydown', (e) => {
             // Reset player position
             player.x = canvas.width / 2 - player.width / 2;
             player.y = canvas.height - 40;
+            // Restart background music for next level
+            startBackgroundMusic();
         } else if (!gameOver && !win) {
             const now = Date.now();
             if (now - lastFireTime > fireCooldown) {
@@ -195,6 +393,8 @@ document.addEventListener('keydown', (e) => {
                 const bulletX = player.x + player.width / 2 - 3;
                 const bulletY = player.y - 16;
                 bullets.push(new Bullet(bulletX, bulletY));
+                // Play shooting sound
+                playShootSound();
             }
         }
     }
@@ -202,6 +402,8 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'r' || e.key === 'R') {
         if (gameOver || win) {
             restartGame();
+            // Restart background music
+            startBackgroundMusic();
         }
     }
     // P to pause/resume
@@ -510,6 +712,9 @@ function updateEnemies() {
         
         if (rectCollision || triangleCollision) {
             gameOver = true;
+            // Play game over sound and stop music
+            playGameOverSound();
+            stopBackgroundMusic();
         }
     }
     // If edge was hit, move all enemies down
@@ -645,6 +850,8 @@ function updateBullets() {
                 enemies.splice(j, 1);
                 bullets.splice(i, 1);
                 score += 100;
+                // Play explosion sound
+                playExplosionSound();
                 break;
             }
         }
@@ -718,9 +925,15 @@ function gameLoop() {
                 // Show level complete screen
                 levelComplete = true;
                 levelCompleteAnimationTime = 0;
+                // Play victory jingle and stop background music
+                playLevelCompleteSound();
+                stopBackgroundMusic();
             } else {
                 // All levels completed
                 win = true;
+                // Play victory jingle and stop background music
+                playLevelCompleteSound();
+                stopBackgroundMusic();
             }
         }
     } else {
@@ -814,5 +1027,7 @@ function restartGame() {
     levelCompleteAnimationTime = 0;
     currentLevel = 1;
     enemyDirection = 1;
+    // Stop any existing background music
+    stopBackgroundMusic();
     initEnemies();
 }
