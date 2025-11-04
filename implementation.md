@@ -64,7 +64,7 @@ Here's a structured approach to build your Space Invaders game, starting simple 
     - Enemy ships are in a dense formation
     - There are max 30 enemy ships
 
-## Phase 9: Sound effects
+## Phase 10: Sound effects
 1. Shooting sound effects
 2. Explosion sound effects
 3. Background music loop
