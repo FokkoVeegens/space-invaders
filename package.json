@@ -1,0 +1,21 @@
+{
+  "name": "space-invaders",
+  "version": "1.0.0",
+  "description": "A classic Space Invaders game built with vanilla JavaScript",
+  "main": "src/game.js",
+  "scripts": {
+    "start": "http-server src -p 8000 -o",
+    "dev": "http-server src -p 8000 -o -c-1"
+  },
+  "keywords": [
+    "game",
+    "space-invaders",
+    "canvas",
+    "javascript"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "http-server": "^14.1.1"
+  }
+}
